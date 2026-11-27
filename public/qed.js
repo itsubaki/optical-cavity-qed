@@ -52,9 +52,10 @@ export function rabiEvolution(state, { g = 1, delta = 0, t = 0 } = {}) {
   finite(g, delta, t);
   if (state.length !== 3) throw new RangeError('Use the single-excitation basis 00, 01, 10');
   const omega = Math.hypot(g, delta), s = sincTime(omega, t), c = Math.cos(omega * t);
-  return [phase(state[0], -delta * t),
-  add(mul([c, delta * s], state[1]), mul([0, -g * s], state[2])),
-  add(mul([0, -g * s], state[1]), mul([c, -delta * s], state[2]))];
+  return [
+    phase(state[0], -delta * t),
+    add(mul([c, delta * s], state[1]), mul([0, -g * s], state[2])),
+    add(mul([0, -g * s], state[1]), mul([c, -delta * s], state[2]))];
 }
 
 export function simulateRabi({ input = 'photon', g = 1, delta = 0, t = 0 } = {}) {
