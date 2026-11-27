@@ -3,9 +3,27 @@ import { TAU, abs2, fidelity, concurrence, simulateRabi, simulateKerr, simulateG
 const $ = id => document.getElementById(id);
 const PI = Math.PI, RAD = PI / 180;
 const defaults = {
-  gate: { input: 'plus0', delta: PI, phiA: 17.5 * RAD, phiB: 12.5 * RAD, compensate: true, construction: 'cnot' },
-  rabi: { input: 'photon', g: 1, delta: 0, t: PI / 4 },
-  kerr: { input: '11', ga: 1, gb: 1, delta: .5, t: .98 }
+  gate: {
+    input: 'plus0',
+    delta: PI,
+    phiA: 17.5 * RAD,
+    phiB: 12.5 * RAD,
+    compensate: true,
+    construction: 'cnot'
+  },
+  rabi: {
+    input: 'photon',
+    g: 1,
+    delta: 0,
+    t: PI / 4
+  },
+  kerr: {
+    input: '11',
+    ga: 1,
+    gb: 1,
+    delta: .5,
+    t: .98
+  }
 };
 const settings = structuredClone(defaults);
 const inputOptions = {
@@ -34,32 +52,46 @@ const inputOptions = {
 };
 let mode = 'rabi', stage = 4, snapshot, playing = false, animation, lastTime;
 let sweepCache = null;
+
 const clean = x => Math.abs(x) < .00005 ? 0 : x;
 const fixed = (x, n = 3) => clean(x).toFixed(n);
 const percent = x => `${fixed(100 * x, 1)}%`;
 const degrees = x => x === null ? '—' : `${fixed(x / RAD, 1)}°`;
 const ket = x => `|${x}⟩`;
+
 function complex(z) {
   const [a, b] = z.map(clean);
   if (!b) return a.toFixed(3);
   if (!a) return `${b.toFixed(3)}i`;
   return `${a.toFixed(3)}${b < 0 ? '−' : '+'}${Math.abs(b).toFixed(3)}i`;
 }
+
 function angle(x) {
-  for (const [v, label] of [[0, '0'], [PI / 4, 'π/4'], [PI / 2, 'π/2'], [PI, 'π'], [TAU, '2π']]) {
+  for (const [v, label] of [
+    [0, '0'],
+    [PI / 4, 'π/4'],
+    [PI / 2, 'π/2'],
+    [PI, 'π'],
+    [TAU, '2π']
+  ]) {
     if (Math.abs(x - v) < 1e-7) return label;
   }
+
   return `${fixed(x / PI)}π`;
 }
+
 const stageNames = () => ['Input', settings.gate.construction === 'cnot' ? 'After first H' : 'Before cavity', 'After cavity', 'Local correction', 'Output'];
+
 function solve(s = settings[mode]) {
   return mode === 'gate' ? simulateGate(s) : mode === 'rabi' ? simulateRabi(s) : simulateKerr(s);
 }
+
 function stop() {
   playing = false; cancelAnimationFrame(animation); lastTime = null;
   $('play').setAttribute('aria-pressed', 'false');
   $('play').textContent = mode === 'gate' ? '▶ Sweep conditional phase' : '▶ Play time evolution';
 }
+
 function updateControls() {
   const s = settings[mode];
   $('input').value = s.input;
@@ -76,6 +108,7 @@ function updateControls() {
     $('compensate').checked = s.compensate; $('construction').value = s.construction;
   }
 }
+
 function setMode(next) {
   stop(); mode = next; stage = 4; sweepCache = null;
   document.querySelectorAll('[data-mode]').forEach(b => {
@@ -115,12 +148,15 @@ function setMode(next) {
   $('chart-legend').innerHTML = (mode === 'gate' ? [['green', 'State fidelity'], ['accent', 'P(11)']] : mode === 'rabi' ? [['green', 'Photon P(10)'], ['accent', 'Atom P(01)']] : [['green', 'χ₃ · degrees'], ['accent', 'P(absorb | 110)']]).map(([color, label]) => `<span><i class="dot" style="background:var(--${color})"></i>${label}</span>`).join('');
   updateControls(); stop(); refresh();
 }
+
 function renderState(state, labels) {
   $('state-vector').innerHTML = state.map((z, i) => `<div class="amplitude ${abs2(z) < 1e-10 ? 'zero' : ''}"><span class="phase-disc" aria-hidden="true"><i style="transform:rotate(${-Math.atan2(z[1], z[0])}rad)"></i></span><span class="ket">${labels[i]}</span><strong>${complex(z)}</strong><div class="phase-track"><i style="width:${100 * abs2(z)}%"></i></div></div>`).join('');
 }
+
 function renderBars(values, labels) {
   $('probability-bars').innerHTML = values.map((p, i) => `<div class="bar-item"><span class="ket">${labels[i]}</span><div class="bar-bg"><div class="bar-fill ${i === 0 ? 'green' : i === 2 ? 'violet' : ''}" style="width:${100 * Math.min(1, Math.max(0, p))}%"></div></div><span class="val">${percent(p)}</span></div>`).join('');
 }
+
 function refresh() {
   try {
     snapshot = solve(); const s = settings[mode], r = snapshot;
@@ -164,6 +200,7 @@ function refresh() {
     renderState(state, labels); drawCircuit(); drawChart();
   } catch (error) { stop(); $('error').textContent = error.message; }
 }
+
 function drawCircuit() {
   const r = snapshot;
   const text = (x, y, label, small = false, extra = '') => `<text x="${x}" y="${y}" class="${small ? 'svg-small' : 'svg-label'}" ${extra}>${label}</text>`;
@@ -199,6 +236,7 @@ function drawCircuit() {
   }
   $('circuit').innerHTML = `<svg viewBox="0 0 630 270" role="img" aria-label="${$('circuit-caption').textContent}"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#6facfa"/></marker><marker id="arrowBack" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M10 0L0 5L10 10" fill="#6facfa"/></marker><marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10" fill="#b59afa"/></marker></defs>${body}</svg>`;
 }
+
 function chartSamples() {
   const s = settings[mode];
   const key = JSON.stringify(mode === 'gate' ? [mode, s.input, s.construction, s.compensate, s.phiA, s.phiB] : mode === 'rabi' ? [mode, s.input, s.g, s.delta] : [mode, s.ga, s.gb, s.t]);
@@ -215,6 +253,7 @@ function chartSamples() {
   let phaseScale = mode === 'kerr' ? Math.max(25, ...samples.filter(p => p.a !== null).map(p => Math.ceil(Math.abs(p.a) / 5) * 5)) : 1;
   sweepCache = { key, min, max, samples, phaseScale }; return sweepCache;
 }
+
 function drawChart() {
   const canvas = $('chart'), rect = canvas.getBoundingClientRect();
   if (!rect.width) return;
@@ -255,6 +294,7 @@ function drawChart() {
   ctx.strokeStyle = '#b59afa'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x(current), top); ctx.lineTo(x(current), top + ch); ctx.stroke(); ctx.setLineDash([]);
   canvas.setAttribute('aria-label', `${$('sweep-title').textContent}. ${$('chart-note').textContent} Current ${isKerr ? 'detuning' : mode === 'rabi' ? 'time' : 'phase'}: ${fixed(current)}.`);
 }
+
 function preset(name) {
   stop(); const s = settings[mode];
   if (mode === 'gate') {
@@ -269,6 +309,7 @@ function preset(name) {
   else s.delta = name === 'resonance' ? 0 : 4;
   updateControls(); refresh();
 }
+
 document.querySelectorAll('[data-mode]').forEach(button => {
   button.addEventListener('click', () => setMode(button.dataset.mode));
   button.addEventListener('keydown', event => {
@@ -278,15 +319,18 @@ document.querySelectorAll('[data-mode]').forEach(button => {
     setMode(modes[index]); $(`tab-${mode}`).focus();
   });
 });
+
 $('input').addEventListener('change', () => { stop(); settings[mode].input = $('input').value; refresh(); });
 $('construction').addEventListener('change', () => { stop(); settings.gate.construction = $('construction').value; refresh(); });
 $('compensate').addEventListener('change', () => { stop(); settings.gate.compensate = $('compensate').checked; refresh(); });
+
 for (const [id, property] of [['phase', 'delta'], ['time', 't'], ['detuning', 'delta'], ['coupling', 'g'], ['coupling-b', 'gb']]) {
   $(id).addEventListener('input', () => {
     stop(); const input = $(id); const value = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value)));
     settings[mode][id === 'coupling' && mode === 'kerr' ? 'ga' : property] = value; updateControls(); refresh();
   });
 }
+
 for (const [id, property] of [['phi-a', 'phiA'], ['phi-b', 'phiB']]) {
   $(id).addEventListener('input', () => {
     stop(); const input = $(id);
@@ -294,6 +338,7 @@ for (const [id, property] of [['phi-a', 'phiA'], ['phi-b', 'phiB']]) {
     settings.gate[property] = Number(input.value) * RAD; refresh();
   });
 }
+
 $('presets').addEventListener('click', event => { const button = event.target.closest('[data-preset]'); if (button) preset(button.dataset.preset); });
 $('stages').addEventListener('click', event => { const button = event.target.closest('[data-stage]'); if (button) { stop(); stage = Number(button.dataset.stage); refresh(); } });
 $('reset').addEventListener('click', () => { settings[mode] = structuredClone(defaults[mode]); setMode(mode); });
@@ -311,6 +356,8 @@ $('play').addEventListener('click', () => {
   };
   animation = requestAnimationFrame(tick);
 });
+
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('resize', () => { if (snapshot) drawChart(); });
+
 setMode('rabi');
