@@ -137,7 +137,7 @@ function setMode(next) {
   $('presets').innerHTML = presets[mode].map(([name, label], i) => `<button data-preset="${name}" class="${i === 2 ? 'primary' : ''}">${label}</button>`).join('');
   $('stages').hidden = mode !== 'gate'; $('phase-readout').hidden = mode !== 'kerr';
   $('state-vector').className = `state-vector ${mode === 'rabi' ? 'three' : mode === 'kerr' ? 'eight' : ''}`;
-  $('prob-title').textContent = mode === 'gate' ? 'Logical Measurement Probabilities' : mode === 'rabi' ? 'Atom–Field Populations' : 'Atomic Level Populations';
+  $('prob-title').textContent = mode === 'gate' ? 'Logical Qubit Measurement Probabilities' : mode === 'rabi' ? 'Atom–Field Populations' : 'Atomic Level Populations';
   $('sweep-title').textContent = { gate: 'Conditional Phase & Fidelity', rabi: 'Coherent Energy Exchange', kerr: 'Nonlinear Phase & Absorption' }[mode];
   $('chart-badge').textContent = mode === 'kerr' ? 'DETUNING SWEEP' : mode === 'rabi' ? 'TIME EVOLUTION' : 'FINAL OUTPUT';
   $('chart-note').textContent = {
@@ -344,7 +344,7 @@ $('stages').addEventListener('click', event => { const button = event.target.clo
 $('reset').addEventListener('click', () => { settings[mode] = structuredClone(defaults[mode]); setMode(mode); });
 $('play').addEventListener('click', () => {
   if (playing) { stop(); return; }
-  playing = true; lastTime = null; $('play').textContent = 'Ⅱ Pause evolution'; $('play').setAttribute('aria-pressed', 'true');
+  playing = true; lastTime = null; $('play').textContent = '⏸ Pause evolution'; $('play').setAttribute('aria-pressed', 'true');
   const tick = time => {
     if (!playing) return;
     if (lastTime !== null) {
